@@ -1,0 +1,19 @@
+// UPDATE THE TABS ARRAY IN PatientDashboard.jsx
+// Replace line 276 with:
+
+{['profile', 'book', 'appointments', 'medical-history', 'prescriptions'].map(tab => (
+    <button
+        key={tab}
+        onClick={() => setActiveTab(tab)}
+        className={`px-6 py-3 rounded-t-lg font-medium transition-all ${activeTab === tab
+            ? 'bg-white/25 backdrop-blur-md text-white border-t border-x border-white/20'
+            : 'bg-white/5 text-gray-300 hover:bg-white/10'
+            }`}
+    >
+        {tab === 'profile' && '👤 Profile'}
+        {tab === 'book' && '📅 Book Appointment'}
+        {tab === 'appointments' && '📋 My Appointments'}
+        {tab === 'medical-history' && '🏥 Medical History'}
+        {tab === 'prescriptions' && '💊 Prescriptions'}
+    </button>
+))}

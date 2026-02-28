@@ -1,0 +1,246 @@
+// ADD THIS CODE TO PatientDashboard.jsx
+// INSERT BEFORE LINE 533 (before the closing divs for the main content area)
+// This adds the Medical History and Prescriptions sections
+
+{/* Medical History Tab */}
+{activeTab === 'medical-history' && (
+    <div className='bg-white/25 backdrop-blur-md rounded-b-lg rounded-tr-lg border border-white/20 mx-8 p-8'>
+        <h2 className='text-2xl font-bold mb-6 text-white'>Medical History</h2>
+        
+        {/* Add New Entry Form */}
+        <div className='bg-white/10 p-6 rounded-lg mb-6'>
+            <h3 className='text-lg font-semibold mb-4 text-gray-200'>Add New Entry</h3>
+            <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
+                <div>
+                    <label className='block text-sm font-medium mb-1 text-gray-200'>Description</label>
+                    <textarea
+                        value={newHistory.description}
+                        onChange={(e) => setNewHistory({ ...newHistory, description: e.target.value })}
+                        className='w-full p-3 bg-white/10 border border-white/20 text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500'
+                        rows='3'
+                        placeholder='Describe your medical history...'
+                    />
+                </div>
+                <div>
+                    <label className='block text-sm font-medium mb-1 text-gray-200'>Date</label>
+                    <input
+                        type='date'
+                        value={newHistory.date}
+                        onChange={(e) => setNewHistory({ ...newHistory, date: e.target.value })}
+                        className='w-full p-3 bg-white/10 border border-white/20 text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500'
+                    />
+                    <button
+                        onClick={async () => {
+                            if (!newHistory.description || !newHistory.date) {
+                                toast.error('Please provide description and date')
+                                return
+                            }
+                            try {
+                                const { data } = await axios.post(backendUrl + '/api/user/medical-history/add', newHistory, { headers: { token } })
+                                if (data.success) {
+                                    toast.success('Medical history added!')
+                                    window.location.reload()
+                                } else {
+                                    toast.error(data.message)
+                                }
+                            } catch (error) {
+                                toast.error(error.message)
+                            }
+                        }}
+                        className='mt-4 w-full px-4 py-3 bg-blue-500 hover:bg-blue-600 text-white rounded-lg font-medium transition-all'
+                    >
+                        Add Entry
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        {/* History List */}
+        <div className='space-y-4'>
+            <h3 className='text-lg font-semibold text-gray-200'>History Entries</h3>
+            {medicalHistory.length === 0 ? (
+                <p className='text-gray-400'>No medical history entries yet.</p>
+            ) : (
+                medicalHistory.map((entry) => (
+                    <div key={entry._id} className='bg-white/5 p-4 rounded-lg border border-white/10'>
+                        {editingHistoryId === entry._id ? (
+                            <div className='space-y-3'>
+                                <textarea
+                                    value={entry.description}
+                                    onChange={(e) => setMedicalHistory(medicalHistory.map(h => 
+                                        h._id === entry._id ? { ...h, description: e.target.value } : h
+                                    ))}
+                                    className='w-full p-3 bg-white/10 border border-white/20 text-white rounded-lg'
+                                    rows='3'
+                                />
+                                <input
+                                    type='date'
+                                    value={entry.date instanceof Date ? entry.date.toISOString().split('T')[0] : entry.date.split('T')[0]}
+                                    onChange={(e) => setMedicalHistory(medicalHistory.map(h => 
+                                        h._id === entry._id ? { ...h, date: e.target.value } : h
+                                    ))}
+                                    className='w-full p-3 bg-white/10 border border-white/20 text-white rounded-lg'
+                                />
+                                <div className='flex gap-2'>
+                                    <button
+                                        onClick={async () => {
+                                            try {
+                                                const { data } = await axios.put(backendUrl + `/api/user/medical-history/update/${entry._id}`, {
+                                                    description: entry.description,
+                                                    date: entry.date
+                                                }, { headers: { token } })
+                                                if (data.success) {
+                                                    toast.success('Updated successfully!')
+                                                    setEditingHistoryId(null)
+                                                } else {
+                                                    toast.error(data.message)
+                                                }
+                                            } catch (error) {
+                                                toast.error(error.message)
+                                            }
+                                        }}
+                                        className='px-4 py-2 bg-green-500 hover:bg-green-600 text-white rounded-lg'
+                                    >
+                                        Save
+                                    </button>
+                                    <button
+                                        onClick={() => setEditingHistoryId(null)}
+                                        className='px-4 py-2 bg-gray-500 hover:bg-gray-600 text-white rounded-lg'
+                                    >
+                                        Cancel
+                                    </button>
+                                </div>
+                            </div>
+                        ) : (
+                            <div className='flex justify-between items-start'>
+                                <div className='flex-1'>
+                                    <p className='text-white mb-2'>{entry.description}</p>
+                                    <p className='text-sm text-gray-400'>
+                                        Date: {new Date(entry.date).toLocaleDateString()}
+                                    </p>
+                                </div>
+                                <div className='flex gap-2'>
+                                    <button
+                                        onClick={() => setEditingHistoryId(entry._id)}
+                                        className='px-3 py-1 text-blue-400 hover:bg-blue-500/10 rounded'
+                                    >
+                                        ✏️ Edit
+                                    </button>
+                                    <button
+                                        onClick={async () => {
+                                            if (!window.confirm('Delete this entry?')) return
+                                            try {
+                                                const { data } = await axios.delete(backendUrl + `/api/user/medical-history/delete/${entry._id}`, { headers: { token } })
+                                                if (data.success) {
+                                                    toast.success('Deleted successfully!')
+                                                    setMedicalHistory(medicalHistory.filter(h => h._id !== entry._id))
+                                                } else {
+                                                    toast.error(data.message)
+                                                }
+                                            } catch (error) {
+                                                toast.error(error.message)
+                                            }
+                                        }}
+                                        className='px-3 py-1 text-red-400 hover:bg-red-500/10 rounded'
+                                    >
+                                        🗑️ Delete
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                ))
+            )}
+        </div>
+    </div>
+)}
+
+{/* Prescriptions Tab */}
+{activeTab === 'prescriptions' && (
+    <div className='bg-white/25 backdrop-blur-md rounded-b-lg rounded-tr-lg border border-white/20 mx-8 p-8'>
+        <h2 className='text-2xl font-bold mb-6 text-white'>Prescriptions</h2>
+        
+        {/* Upload Section */}
+        <div className='bg-white/10 p-6 rounded-lg mb-6'>
+            <h3 className='text-lg font-semibold mb-4 text-gray-200'>Upload Prescription</h3>
+            <div className='flex items-center gap-4'>
+                <input
+                    type='file'
+                    accept='image/*'
+                    onChange={async (e) => {
+                        const file = e.target.files[0]
+                        if (!file) return
+
+                        setUploadingPrescription(true)
+                        const formData = new FormData()
+                        formData.append('prescription', file)
+
+                        try {
+                            const { data } = await axios.post(backendUrl + '/api/user/prescriptions/upload', formData, {
+                                headers: { 
+                                    token,
+                                    'Content-Type': 'multipart/form-data'
+                                }
+                            })
+                            if (data.success) {
+                                toast.success('Prescription uploaded!')
+                                window.location.reload()
+                            } else {
+                                toast.error(data.message)
+                            }
+                        } catch (error) {
+                            toast.error(error.message)
+                        } finally {
+                            setUploadingPrescription(false)
+                        }
+                    }}
+                    className='flex-1 p-3 bg-white/10 border border-white/20 text-white rounded-lg file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-blue-500 file:text-white hover:file:bg-blue-600'
+                    disabled={uploadingPrescription}
+                />
+                {uploadingPrescription && <span className='text-gray-300'>Uploading...</span>}
+            </div>
+        </div>
+
+        {/* Prescriptions Gallery */}
+        <div>
+            <h3 className='text-lg font-semibold mb-4 text-gray-200'>Uploaded Prescriptions</h3>
+            {prescriptions.length === 0 ? (
+                <p className='text-gray-400'>No prescriptions uploaded yet.</p>
+            ) : (
+                <div className='grid grid-cols-1 md:grid-cols-3 gap-4'>
+                    {prescriptions.map((prescription) => (
+                        <div key={prescription.filename || prescription._id} className='bg-white/5 p-4 rounded-lg border border-white/10'>
+                            <img
+                                src={backendUrl + '/uploads/' + prescription.filename}
+                                alt='Prescription'
+                                className='w-full h-48 object-cover rounded-lg mb-3'
+                            />
+                            <p className='text-sm text-gray-300 mb-2'>
+                                Uploaded: {new Date(prescription.uploadDate).toLocaleDateString()}
+                            </p>
+                            <button
+                                onClick={async () => {
+                                    if (!window.confirm('Delete this prescription?')) return
+                                    try {
+                                        const { data } = await axios.delete(backendUrl + `/api/user/prescriptions/delete/${prescription.filename}`, { headers: { token } })
+                                        if (data.success) {
+                                            toast.success('Deleted successfully!')
+                                            setPrescriptions(prescriptions.filter(p => p.filename !== prescription.filename))
+                                        } else {
+                                            toast.error(data.message)
+                                        }
+                                    } catch (error) {
+                                        toast.error(error.message)
+                                    }
+                                }}
+                                className='w-full px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg transition-all'
+                            >
+                                🗑️ Delete
+                            </button>
+                        </div>
+                    ))}
+                </div>
+            )}
+        </div>
+    </div>
+)}

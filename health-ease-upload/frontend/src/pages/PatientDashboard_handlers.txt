@@ -1,0 +1,102 @@
+// Medical History Handlers - ADD TO PatientDashboard.jsx after handleProfileUpdate
+
+const handleAddHistory = async () => {
+    if (!newHistory.description || !newHistory.date) {
+        toast.error('Please provide description and date')
+        return
+    }
+    try {
+        const { data } = await axios.post(backendUrl + '/api/user/medical-history/add', {
+            ...newHistory
+        }, { headers: { token } })
+        if (data.success) {
+            toast.success('Medical history added!')
+            // Reload user data to get updated history
+            window.location.reload()
+        } else {
+            toast.error(data.message)
+        }
+    } catch (error) {
+        toast.error(error.message)
+    }
+}
+
+const handleUpdateHistory = async (id) => {
+    const entry = medicalHistory.find(h => h._id === id)
+    try {
+        const { data} = await axios.put(backendUrl + `/api/user/medical-history/update/${id}`, {
+            description: entry.description,
+            date: entry.date
+        }, { headers: { token } })
+        if (data.success) {
+            toast.success('Updated successfully!')
+            setEditingHistoryId(null)
+        } else {
+            toast.error(data.message)
+        }
+    } catch (error) {
+        toast.error(error.message)
+    }
+}
+
+const handleDeleteHistory = async (id) => {
+    if (!window.confirm('Delete this medical history entry?')) return
+    try {
+        const { data } = await axios.delete(backendUrl + `/api/user/medical-history/delete/${id}`, {
+            headers: { token }
+        })
+        if (data.success) {
+            toast.success('Deleted successfully!')
+            setMedicalHistory(medicalHistory.filter(h => h._id !== id))
+        } else {
+            toast.error(data.message)
+        }
+    } catch (error) {
+        toast.error(error.message)
+    }
+}
+
+const handleUploadPrescription = async (e) => {
+    const file = e.target.files[0]
+    if (!file) return
+
+    setUploadingPrescription(true)
+    const formData = new FormData()
+    formData.append('prescription', file)
+
+    try {
+        const { data } = await axios.post(backendUrl + '/api/user/prescriptions/upload', formData, {
+            headers: { 
+                token,
+                'Content-Type': 'multipart/form-data'
+            }
+        })
+        if (data.success) {
+            toast.success('Prescription uploaded!')
+            window.location.reload()
+        } else {
+            toast.error(data.message)
+        }
+    } catch (error) {
+        toast.error(error.message)
+    } finally {
+        setUploadingPrescription(false)
+    }
+}
+
+const handleDeletePrescription = async (filename) => {
+    if (!window.confirm('Delete this prescription?')) return
+    try {
+        const { data } = await axios.delete(backendUrl + `/api/user/prescriptions/delete/${filename}`, {
+            headers: { token }
+        })
+        if (data.success) {
+            toast.success('Deleted successfully!')
+            setPrescriptions(prescriptions.filter(p => p.filename !== filename))
+        } else {
+            toast.error(data.message)
+        }
+    } catch (error) {
+        toast.error(error.message)
+    }
+}
