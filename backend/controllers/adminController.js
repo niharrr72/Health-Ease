@@ -5,6 +5,7 @@ import bcrypt from "bcrypt";
 import validator from "validator";
 import { v2 as cloudinary } from "cloudinary";
 import userModel from "../models/userModel.js"
+import settingsModel from "../models/settingsModel.js";
 
 // API for admin login
 const loginAdmin = async (req, res) => {
@@ -154,4 +155,45 @@ const adminDashboard = async (req, res) => {
 }
 
 
-export {loginAdmin, addDoctor, allDoctors, appointmentsAdmin, appointmentCancel, adminDashboard}
+// API to get settings (e.g. UPI QR code)
+const getSettings = async (req, res) => {
+    try {
+        let settings = await settingsModel.findOne({});
+        if (!settings) {
+            settings = await settingsModel.create({ upiQrCode: "" });
+        }
+        res.json({ success: true, settings });
+    } catch (error) {
+        console.log(error);
+        res.json({ success: false, message: error.message });
+    }
+}
+
+// API to update UPI QR Code
+const updateQr = async (req, res) => {
+    try {
+        const imageFile = req.file;
+        if (!imageFile) {
+            return res.json({ success: false, message: "No image file provided" });
+        }
+
+        const imageUpload = await cloudinary.uploader.upload(imageFile.path, { resource_type: "image" });
+        const imageUrl = imageUpload.secure_url;
+
+        let settings = await settingsModel.findOne({});
+        if (!settings) {
+            settings = new settingsModel({ upiQrCode: imageUrl });
+            await settings.save();
+        } else {
+            settings.upiQrCode = imageUrl;
+            await settings.save();
+        }
+
+        res.json({ success: true, message: "QR Code updated", upiQrCode: imageUrl });
+    } catch (error) {
+        console.log(error);
+        res.json({ success: false, message: error.message });
+    }
+}
+
+export {loginAdmin, addDoctor, allDoctors, appointmentsAdmin, appointmentCancel, adminDashboard, getSettings, updateQr}

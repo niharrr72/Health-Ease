@@ -11,6 +11,8 @@ const MyAppointments = () => {
   const { doctors } = useContext(AppContext)
   const [appointments, setAppointments] = useState([])
   const [payment, setPayment] = useState('')
+  const [paymentMethod, setPaymentMethod] = useState('') // 'cash' or 'upi'
+  const [upiQrCode, setUpiQrCode] = useState('')
 
   const months = [" ", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
@@ -113,41 +115,27 @@ const MyAppointments = () => {
 
   }
 
-  const initPay = (order) => {
-    const options = {
-      key: import.meta.env.VITE_RAZORPAY_KEY_ID,
-      amount: order.amount,
-      currency: order.currency,
-      name: 'Appointment Payment',
-      description: "Appointment Payment",
-      order_id: order.id,
-      receipt: order.receipt,
-      handler: async (response) => {
-
-        console.log(response)
-
-        try {
-          const { data } = await axios.post(backendUrl + "/api/user/verifyRazorpay", response, { headers: { token } });
-          if (data.success) {
-            navigate('/my-appointments')
-            getUserAppointments()
-          }
-        } catch (error) {
-          console.log(error)
-          toast.error(error.message)
-        }
+  // Fetch Settings to get UPI QR Code
+  const getSettings = async () => {
+    try {
+      const { data } = await axios.get(backendUrl + '/api/user/settings')
+      if (data.success && data.settings) {
+        setUpiQrCode(data.settings.upiQrCode)
       }
-    };
-    const rzp = new window.Razorpay(options);
-    rzp.open();
+    } catch (error) {
+      console.log(error)
+    }
   }
 
-  // Function to make payment using razorpay
-  const appointmentRazorpay = async (appointmentId) => {
+  // Function to mark payment as paid
+  const markAsPaid = async (appointmentId) => {
     try {
-      const { data } = await axios.post(backendUrl + '/api/user/payment-razorpay', { appointmentId }, { headers: { token } })
+      const { data } = await axios.post(backendUrl + '/api/user/mark-paid', { appointmentId }, { headers: { token } })
       if (data.success) {
-        initPay(data.order)
+        toast.success(data.message)
+        getUserAppointments()
+        setPayment('')
+        setPaymentMethod('')
       } else {
         toast.error(data.message)
       }
@@ -160,6 +148,7 @@ const MyAppointments = () => {
   useEffect(() => {
     if (token) {
       getUserAppointments()
+      getSettings()
     }
   }, [token])
 
@@ -186,8 +175,6 @@ const MyAppointments = () => {
 
 
 
-  const simulateStripe = () => toast.info("Redirecting to Stripe...")
-  const simulateRazorpay = () => toast.info("Opening Razorpay...")
 
   return (
     <div>
@@ -213,8 +200,38 @@ const MyAppointments = () => {
               <div></div>
               <div className='flex flex-col gap-2 justify-end text-sm text-center'>
                 {/* Show payment options only for pending/future appointments */}
-                {status === 'pending' && !item.payment && payment !== item._id && <button onClick={() => setPayment(item._id)} className='text-[#696969] sm:min-w-48 py-2 border rounded hover:bg-primary hover:text-white transition-all duration-300'>Pay Online</button>}
-                {status === 'pending' && !item.payment && payment === item._id && <button onClick={() => appointmentRazorpay(item._id)} className='text-[#696969] sm:min-w-48 py-2 border rounded hover:bg-gray-100 hover:text-white transition-all duration-300 flex items-center justify-center'><img className='max-w-20 max-h-5' src={assets.razorpay_logo} alt="" /></button>}
+                {status === 'pending' && !item.payment && payment !== item._id && <button onClick={() => setPayment(item._id)} className='text-[#696969] sm:min-w-48 py-2 border rounded hover:bg-primary hover:text-white transition-all duration-300'>Pay Now</button>}
+                
+                {status === 'pending' && !item.payment && payment === item._id && !paymentMethod && (
+                  <div className='flex flex-col gap-2'>
+                    <button onClick={() => setPaymentMethod('cash')} className='text-[#696969] sm:min-w-48 py-2 border rounded hover:bg-green-100 hover:text-green-700 transition-all duration-300'>Pay via Cash</button>
+                    <button onClick={() => setPaymentMethod('upi')} className='text-[#696969] sm:min-w-48 py-2 border rounded hover:bg-blue-100 hover:text-blue-700 transition-all duration-300'>Pay via UPI</button>
+                    <button onClick={() => setPayment('')} className='text-sm text-gray-400 underline mt-1'>Cancel</button>
+                  </div>
+                )}
+
+                {status === 'pending' && !item.payment && payment === item._id && paymentMethod === 'cash' && (
+                  <div className='flex flex-col gap-2 items-center bg-gray-50 p-2 rounded border'>
+                    <p className='text-sm text-gray-700 font-medium'>Please pay cash at the clinic.</p>
+                    <button onClick={() => markAsPaid(item._id)} className='bg-primary text-white sm:min-w-48 py-2 rounded transition-all duration-300 mt-2'>Confirm Cash Payment</button>
+                    <button onClick={() => setPaymentMethod('')} className='text-sm text-gray-400 underline'>Back</button>
+                  </div>
+                )}
+
+                {status === 'pending' && !item.payment && payment === item._id && paymentMethod === 'upi' && (
+                  <div className='flex flex-col gap-2 items-center bg-gray-50 p-2 rounded border'>
+                    {upiQrCode ? (
+                      <>
+                        <p className='text-sm text-gray-700 font-medium'>Scan to Pay</p>
+                        <img src={upiQrCode} alt="UPI QR Code" className='w-32 h-32 object-contain' />
+                        <button onClick={() => markAsPaid(item._id)} className='bg-primary text-white sm:min-w-48 py-2 rounded transition-all duration-300 mt-2'>Mark as Paid</button>
+                      </>
+                    ) : (
+                      <p className='text-sm text-gray-500'>UPI not configured yet. Please pay by cash.</p>
+                    )}
+                    <button onClick={() => setPaymentMethod('')} className='text-sm text-gray-400 underline mt-1'>Back</button>
+                  </div>
+                )}
                 {status === 'pending' && item.payment && <button className='sm:min-w-48 py-2 border rounded text-[#696969]  bg-[#EAEFFF]'>Paid</button>}
 
                 {/* Show Completed status for past appointments */}

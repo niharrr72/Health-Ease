@@ -127,6 +127,12 @@ const Appointment = () => {
     const reqStart = parseTime(bookingTime)
     const reqEnd = reqStart + 15
 
+    // Time bounds: 8 AM to 11 PM
+    if (reqStart < 8 * 60 || reqStart > 23 * 60) {
+      toast.error('Booking time must be between 08:00 AM and 11:00 PM')
+      return
+    }
+
     // Check if passed time (for today)
     const now = new Date()
     if (date.toDateString() === now.toDateString()) {

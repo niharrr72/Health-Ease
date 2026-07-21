@@ -14,6 +14,7 @@ const Login = () => {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [speciality, setSpeciality] = useState('General physician')
 
   const navigate = useNavigate()
 
@@ -24,7 +25,9 @@ const Login = () => {
       const apiBase = userType === 'doctor' ? '/api/doctor' : '/api/user'
 
       if (state === 'Sign Up') {
-        const { data } = await axios.post(backendUrl + apiBase + '/register', { name, email, password })
+        const payload = { name, email, password }
+        if (userType === 'doctor') payload.speciality = speciality
+        const { data } = await axios.post(backendUrl + apiBase + '/register', payload)
 
         if (data.success) {
           localStorage.setItem('token', data.token)
@@ -91,6 +94,25 @@ const Login = () => {
                 placeholder="Enter your full name"
                 required
               />
+            </div>
+          )}
+
+          {state === 'Sign Up' && userType === 'doctor' && (
+            <div className='w-full'>
+              <p className='text-gray-600 font-medium mb-1'>Speciality</p>
+              <select
+                onChange={(e) => setSpeciality(e.target.value)}
+                value={speciality}
+                className='border border-gray-300 rounded-lg w-full p-3 focus:outline-none focus:ring-2 focus:ring-primary bg-white'
+                required
+              >
+                <option value="General physician">General physician</option>
+                <option value="Gynecologist">Gynecologist</option>
+                <option value="Dermatologist">Dermatologist</option>
+                <option value="Pediatricians">Pediatricians</option>
+                <option value="Neurologist">Neurologist</option>
+                <option value="Gastroenterologist">Gastroenterologist</option>
+              </select>
             </div>
           )}
 

@@ -6,7 +6,7 @@ import appointmentModel from "../models/appointmentModel.js";
 // Doctor registration (self-signup)
 const registerDoctor = async (req, res) => {
   try {
-    const { name, email, password } = req.body;
+    const { name, email, password, speciality } = req.body;
 
     // Check if doctor already exists
     const existingDoctor = await doctorModel.findOne({ email });
@@ -24,7 +24,7 @@ const registerDoctor = async (req, res) => {
       email,
       password: hashedPassword,
       image: "https://via.placeholder.com/150",
-      speciality: "General Physician",
+      speciality: speciality || "General physician",
       degree: "MBBS",
       experience: "1 Year",
       about: "New doctor on the platform",

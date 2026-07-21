@@ -402,12 +402,18 @@ const DoctorDashboard = () => {
                             </div>
                             <div>
                                 <label className='block text-gray-200 font-medium mb-2'>Specialization</label>
-                                <input
-                                    type='text'
+                                <select
                                     value={profile.speciality}
                                     onChange={(e) => setProfile({ ...profile, speciality: e.target.value })}
-                                    className='w-full p-3 border rounded-lg bg-white/10 border-white/20 text-white focus:outline-none focus:border-primary'
-                                />
+                                    className='w-full p-3 border rounded-lg bg-white/10 border-white/20 text-white focus:outline-none focus:border-primary [&>option]:text-black'
+                                >
+                                    <option value="General physician">General physician</option>
+                                    <option value="Gynecologist">Gynecologist</option>
+                                    <option value="Dermatologist">Dermatologist</option>
+                                    <option value="Pediatricians">Pediatricians</option>
+                                    <option value="Neurologist">Neurologist</option>
+                                    <option value="Gastroenterologist">Gastroenterologist</option>
+                                </select>
                             </div>
                             <div>
                                 <label className='block text-gray-200 font-medium mb-2'>Degree</label>
