@@ -1,6 +1,8 @@
 # Health Ease - Doctor Appointment Web App
 
-**Live Backend API**: [https://health-ease-nyuc.onrender.com](https://health-ease-nyuc.onrender.com)
+- **Live Backend API**: [https://health-ease-nyuc.onrender.com](https://health-ease-nyuc.onrender.com)
+- **Live Web App (Patient/Doctor)**: *[Vercel URL]*
+- **Live Admin Dashboard**: *[Vercel URL]*
 
 A full-stack web application that simplifies the process of booking doctor appointments. Built using the **MERN stack**.
 
